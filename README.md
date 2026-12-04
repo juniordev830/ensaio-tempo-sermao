@@ -17,6 +17,15 @@ python -m unittest -v
 
 Use os textos reais do ensaio, sua velocidade em palavras por minuto e as pausas em segundos. O resultado arredonda cada bloco para cima e informa folga ou excesso.
 
+## Ritmo mínimo para caber no tempo
+
+Use `python app.py exemplo.json --ritmo-minimo` para incluir, no relatório
+JSON, a menor velocidade inteira de fala que cabe no limite, sem alterar as
+pausas e preservando o arredondamento de cada bloco. Se não houver tempo
+suficiente nem para o mínimo de um segundo por bloco falado, o valor é
+`null`. Use o cálculo para decidir se é melhor cortar texto ou reduzir pausas:
+ele é uma estimativa matemática, não uma recomendação de velocidade de fala.
+
 ## Fontes e exemplos
 
 Os exemplos incluem referências bíblicas, perguntas e anotações de demonstração. Consulte o texto e o contexto em uma [tradução publicada pela Sociedade Bíblica do Brasil](https://www.sbb.org.br/traducoes-da-biblia). Para aprofundar, o catálogo da [Nova Bíblia de Estudo Almeida](https://www.sbb.org.br/nova-almeida/biblias-de-estudo/biblia-de-estudo-almeida) e o do [Comentário Bíblico Pentecostal do Novo Testamento, CPAD](https://www.cpad.com.br/comentario-biblico-pentecostal-novo-testamento-/p) ajudam a identificar edições. Registre as páginas verificadas na sua própria consulta.

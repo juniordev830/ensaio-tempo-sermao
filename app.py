@@ -26,7 +26,26 @@ def inteiro(value, minimo=0):
     return value
 
 
-def run(data):
+def segundos_de_fala(palavras, ritmo):
+    return (palavras * 60 + ritmo - 1) // ritmo
+
+
+def ritmo_minimo(contagens, segundos_disponiveis):
+    # Cada bloco com palavras ocupa pelo menos um segundo em qualquer ritmo.
+    if segundos_disponiveis < sum(1 for palavras in contagens if palavras):
+        return None
+    menor, maior = 1, max(1, max(contagens, default=0) * 60)
+    while menor < maior:
+        meio = (menor + maior) // 2
+        tempo = sum(segundos_de_fala(palavras, meio) for palavras in contagens)
+        if tempo <= segundos_disponiveis:
+            maior = meio
+        else:
+            menor = meio + 1
+    return menor
+
+
+def run(data, *, incluir_ritmo_minimo=False):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["blocos"], list) or any(not isinstance(item, dict) for item in data["blocos"]):
@@ -34,15 +53,22 @@ def run(data):
     ritmo = inteiro(data["palavras_por_minuto"], 1)
     limite = inteiro(data["limite_minutos"], 1) * 60
     agenda = []
+    total_pausas = 0
     for item in data["blocos"]:
         trecho = normalize("NFC", texto(item["texto"]))
         palavras = len(PALAVRA.findall(trecho))
-        segundos_fala = (palavras * 60 + ritmo - 1) // ritmo
-        segundos = segundos_fala + inteiro(item.get("pausa_segundos", 0))
+        pausa = inteiro(item.get("pausa_segundos", 0))
+        total_pausas += pausa
+        segundos = segundos_de_fala(palavras, ritmo) + pausa
         agenda.append({"nome": texto(item["nome"]), "palavras": palavras, "segundos": segundos})
     total = sum(item["segundos"] for item in agenda)
-    return {"blocos": agenda, "duracao_total_segundos": total,
-            "folga_segundos": max(0, limite - total), "excesso_segundos": max(0, total - limite)}
+    relatorio = {"blocos": agenda, "duracao_total_segundos": total,
+                 "folga_segundos": max(0, limite - total), "excesso_segundos": max(0, total - limite)}
+    if incluir_ritmo_minimo:
+        relatorio["ritmo_minimo_palavras_por_minuto"] = ritmo_minimo(
+            [bloco["palavras"] for bloco in agenda], limite - total_pausas,
+        )
+    return relatorio
 
 
 def objeto_sem_campos_repetidos(pares):
@@ -64,7 +90,9 @@ MAX_JSON_BYTES = 1_000_000
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
-    parser.add_argument("--csv", action="store_true", help="Exportar os tempos de cada bloco do ensaio em CSV")
+    formatos = parser.add_mutually_exclusive_group()
+    formatos.add_argument("--ritmo-minimo", action="store_true", help="Calcular o ritmo mínimo para caber no limite")
+    formatos.add_argument("--csv", action="store_true", help="Exportar os tempos de cada bloco do ensaio em CSV")
     args = parser.parse_args()
 
     try:
@@ -80,7 +108,7 @@ def main():
             )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
-        result = run(data)
+        result = run(data, incluir_ritmo_minimo=args.ritmo_minimo)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
