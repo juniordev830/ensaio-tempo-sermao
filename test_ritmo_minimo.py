@@ -30,6 +30,26 @@ class RitmoMinimoTest(unittest.TestCase):
         self.assertEqual(resultado.returncode, 0, resultado.stderr)
         self.assertIsNone(json.loads(resultado.stdout)["ritmo_minimo_palavras_por_minuto"])
 
+    def test_sem_palavras_nao_sugere_ritmo_de_fala(self):
+        entradas = [
+            ([], 0, 60, 0),
+            ([{"nome": "Pausa", "texto": "…", "pausa_segundos": 15}], 15, 45, 0),
+            ([{"nome": "Pausa", "texto": "…", "pausa_segundos": 61}], 61, 0, 1),
+        ]
+        for blocos, total, folga, excesso in entradas:
+            with self.subTest(total=total):
+                dados = {"blocos": blocos, "limite_minutos": 1, "palavras_por_minuto": 50}
+                resultado = subprocess.run(
+                    [sys.executable, str(APP), "-", "--ritmo-minimo"],
+                    input=json.dumps(dados).encode("utf-8"), capture_output=True, check=False,
+                )
+                self.assertEqual(resultado.returncode, 0, resultado.stderr)
+                relatorio = json.loads(resultado.stdout)
+                self.assertEqual(relatorio["duracao_total_segundos"], total)
+                self.assertEqual(relatorio["folga_segundos"], folga)
+                self.assertEqual(relatorio["excesso_segundos"], excesso)
+                self.assertIsNone(relatorio["ritmo_minimo_palavras_por_minuto"])
+
     def test_saida_padrao_sem_campo_novo(self):
         resultado = self.executar(1)
         self.assertEqual(resultado.returncode, 0, resultado.stderr)

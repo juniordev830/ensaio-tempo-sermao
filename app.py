@@ -32,9 +32,10 @@ def segundos_de_fala(palavras, ritmo):
 
 def ritmo_minimo(contagens, segundos_disponiveis):
     # Cada bloco com palavras ocupa pelo menos um segundo em qualquer ritmo.
-    if segundos_disponiveis < sum(1 for palavras in contagens if palavras):
+    blocos_falados = sum(1 for palavras in contagens if palavras)
+    if not blocos_falados or segundos_disponiveis < blocos_falados:
         return None
-    menor, maior = 1, max(1, max(contagens, default=0) * 60)
+    menor, maior = 1, max(contagens) * 60
     while menor < maior:
         meio = (menor + maior) // 2
         tempo = sum(segundos_de_fala(palavras, meio) for palavras in contagens)

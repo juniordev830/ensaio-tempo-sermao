@@ -22,8 +22,9 @@ Use os textos reais do ensaio, sua velocidade em palavras por minuto e as pausas
 Use `python app.py exemplo.json --ritmo-minimo` para incluir, no relatório
 JSON, a menor velocidade inteira de fala que cabe no limite, sem alterar as
 pausas e preservando o arredondamento de cada bloco. Se não houver tempo
-suficiente nem para o mínimo de um segundo por bloco falado, o valor é
-`null`. Use o cálculo para decidir se é melhor cortar texto ou reduzir pausas:
+suficiente nem para o mínimo de um segundo por bloco falado, ou se não
+houver palavras para falar, o valor é `null`. Os totais e as pausas continuam
+sendo exibidos normalmente. Use o cálculo para decidir se é melhor cortar texto ou reduzir pausas:
 ele é uma estimativa matemática, não uma recomendação de velocidade de fala.
 
 ## Fontes e exemplos
