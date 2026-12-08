@@ -20,6 +20,15 @@ Use os textos reais do ensaio, sua velocidade em palavras por minuto e as pausas
 Para um bloco só de pausa, informe um nome, `"texto": ""` e um valor positivo
 em `pausa_segundos`. O bloco conta zero palavras, mas consome o tempo indicado.
 
+## Separar fala e pausas
+
+Use `python app.py exemplo.json --detalhar-tempos` para ver quanto de cada
+bloco corresponde à fala estimada e quanto vem das pausas. O JSON inclui
+`fala_segundos` e `pausa_segundos` por bloco e, no total, `total_fala_segundos`
+e `total_pausas_segundos`. A fala continua sendo arredondada para cima em cada
+bloco. Combine com `--ritmo-minimo` para saber se acelerar a fala pode bastar.
+O detalhamento é exclusivo do JSON e não pode ser combinado com `--csv`.
+
 ## Ritmo mínimo para caber no tempo
 
 Use `python app.py exemplo.json --ritmo-minimo` para incluir, no relatório

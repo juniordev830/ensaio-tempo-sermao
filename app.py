@@ -46,7 +46,7 @@ def ritmo_minimo(contagens, segundos_disponiveis):
     return menor
 
 
-def run(data, *, incluir_ritmo_minimo=False):
+def run(data, *, incluir_ritmo_minimo=False, detalhar_tempos=False):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["blocos"], list) or any(not isinstance(item, dict) for item in data["blocos"]):
@@ -60,11 +60,16 @@ def run(data, *, incluir_ritmo_minimo=False):
         trecho = normalize("NFC", texto(item["texto"], aceitar_vazio=pausa > 0))
         palavras = len(PALAVRA.findall(trecho))
         total_pausas += pausa
-        segundos = segundos_de_fala(palavras, ritmo) + pausa
-        agenda.append({"nome": texto(item["nome"]), "palavras": palavras, "segundos": segundos})
+        fala = segundos_de_fala(palavras, ritmo)
+        bloco = {"nome": texto(item["nome"]), "palavras": palavras, "segundos": fala + pausa}
+        if detalhar_tempos:
+            bloco.update(fala_segundos=fala, pausa_segundos=pausa)
+        agenda.append(bloco)
     total = sum(item["segundos"] for item in agenda)
     relatorio = {"blocos": agenda, "duracao_total_segundos": total,
                  "folga_segundos": max(0, limite - total), "excesso_segundos": max(0, total - limite)}
+    if detalhar_tempos:
+        relatorio.update(total_fala_segundos=total - total_pausas, total_pausas_segundos=total_pausas)
     if incluir_ritmo_minimo:
         relatorio["ritmo_minimo_palavras_por_minuto"] = ritmo_minimo(
             [bloco["palavras"] for bloco in agenda], limite - total_pausas,
@@ -94,7 +99,11 @@ def main():
     formatos = parser.add_mutually_exclusive_group()
     formatos.add_argument("--ritmo-minimo", action="store_true", help="Calcular o ritmo mínimo para caber no limite")
     formatos.add_argument("--csv", action="store_true", help="Exportar os tempos de cada bloco do ensaio em CSV")
+    parser.add_argument("--detalhar-tempos", action="store_true",
+                        help="Separar fala e pausas por bloco e no total do JSON")
     args = parser.parse_args()
+    if args.csv and args.detalhar_tempos:
+        parser.error("--detalhar-tempos só está disponível em JSON; não combine com --csv.")
 
     try:
         entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else Path(args.entrada).open("rb")
@@ -109,7 +118,7 @@ def main():
             )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
-        result = run(data, incluir_ritmo_minimo=args.ritmo_minimo)
+        result = run(data, incluir_ritmo_minimo=args.ritmo_minimo, detalhar_tempos=args.detalhar_tempos)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
