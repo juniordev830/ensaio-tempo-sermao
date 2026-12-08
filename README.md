@@ -17,6 +17,9 @@ python -m unittest -v
 
 Use os textos reais do ensaio, sua velocidade em palavras por minuto e as pausas em segundos. O resultado arredonda cada bloco para cima e informa folga ou excesso.
 
+Para um bloco só de pausa, informe um nome, `"texto": ""` e um valor positivo
+em `pausa_segundos`. O bloco conta zero palavras, mas consome o tempo indicado.
+
 ## Ritmo mínimo para caber no tempo
 
 Use `python app.py exemplo.json --ritmo-minimo` para incluir, no relatório

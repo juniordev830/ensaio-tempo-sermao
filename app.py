@@ -12,8 +12,8 @@ from unicodedata import normalize
 PALAVRA = re.compile(r"[^\W_]+(?:[-‐‑’'][^\W_]+)*")
 
 
-def texto(value):
-    if not isinstance(value, str) or not value.strip():
+def texto(value, *, aceitar_vazio=False):
+    if not isinstance(value, str) or (not aceitar_vazio and not value.strip()):
         raise ValueError("Use texto não vazio.")
     if re.search(r"[\ud800-\udfff]", value):
         raise ValueError("O texto contém um caractere Unicode incompleto.")
@@ -56,9 +56,9 @@ def run(data, *, incluir_ritmo_minimo=False):
     agenda = []
     total_pausas = 0
     for item in data["blocos"]:
-        trecho = normalize("NFC", texto(item["texto"]))
-        palavras = len(PALAVRA.findall(trecho))
         pausa = inteiro(item.get("pausa_segundos", 0))
+        trecho = normalize("NFC", texto(item["texto"], aceitar_vazio=pausa > 0))
+        palavras = len(PALAVRA.findall(trecho))
         total_pausas += pausa
         segundos = segundos_de_fala(palavras, ritmo) + pausa
         agenda.append({"nome": texto(item["nome"]), "palavras": palavras, "segundos": segundos})
