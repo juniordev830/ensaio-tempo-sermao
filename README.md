@@ -29,6 +29,16 @@ e `total_pausas_segundos`. A fala continua sendo arredondada para cima em cada
 bloco. Combine com `--ritmo-minimo` para saber se acelerar a fala pode bastar.
 O detalhamento é exclusivo do JSON e não pode ser combinado com `--csv`.
 
+## Marcas de tempo para o ensaio
+
+Use `python app.py exemplo.json --linha-do-tempo` para saber quando começar e
+terminar cada bloco no cronômetro. Os campos `inicio_segundos` e
+`fim_segundos` contam desde o começo do ensaio e incluem as pausas.
+O `excesso_acumulado_segundos` indica quanto o tempo previsto já excede
+o limite ao terminar aquele bloco; vale zero até atingir o limite.
+A opção combina com `--detalhar-tempos` e `--ritmo-minimo`, mas não com
+`--csv`. Sem ela, a saída não muda.
+
 ## Ritmo mínimo para caber no tempo
 
 Use `python app.py exemplo.json --ritmo-minimo` para incluir, no relatório
