@@ -12,10 +12,11 @@ ROOT = Path(__file__).parent
 
 @unittest.skipUnless(shutil.which("perl"), "O exportador usa Perl")
 class CapitulosTest(unittest.TestCase):
-    def exportar(self, report):
+    def exportar(self, report, *args):
         return subprocess.run(
-            ["perl", ROOT / "capitulos.pl"],
-            input=json.dumps(report).encode(), capture_output=True,
+            ["perl", ROOT / "capitulos.pl", *args],
+            input=json.dumps(report, ensure_ascii=False).encode("utf-8"),
+            capture_output=True, timeout=10,
         )
 
     def test_relatorio_real(self):
@@ -36,3 +37,39 @@ class CapitulosTest(unittest.TestCase):
         result = self.exportar({"blocos": [{"nome": "A", "segundos": -1}]})
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, b"")
+
+    def test_desloca_marcas_sem_alterar_duracoes_ou_texto(self):
+        result = self.exportar({"blocos": [
+            {"nome": "Abertura", "segundos": 0},
+            {"nome": "Introdução & oração", "segundos": 2},
+            {"nome": "Conclusão", "segundos": 3},
+        ]}, "--inicio-segundos", "3599")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.decode("utf-8"),
+            "WEBVTT\n\n00:59:59.000 --> 01:00:01.000\nIntrodução &amp; oração\n"
+            "\n01:00:01.000 --> 01:00:04.000\nConclusão\n",
+        )
+
+    def test_aceita_limites_do_deslocamento(self):
+        report = {"blocos": [{"nome": "A", "segundos": 1}]}
+        zero = self.exportar(report, "--inicio-segundos", "0")
+        limite = self.exportar(report, "--inicio-segundos", "86400")
+        self.assertEqual(zero.returncode, 0, zero.stderr)
+        self.assertEqual(limite.returncode, 0, limite.stderr)
+        self.assertEqual(zero.stdout, self.exportar(report).stdout)
+        self.assertIn(b"24:00:00.000 --> 24:00:01.000", limite.stdout)
+
+    def test_rejeita_argumentos_invalidos_sem_saida_parcial(self):
+        report = {"blocos": [{"nome": "A", "segundos": 1}]}
+        for args in [
+            ("--inicio-segundos",), ("--inicio-segundos", "-1"),
+            ("--inicio-segundos", "1.5"), ("--inicio-segundos", "86401"),
+            ("--inicio-segundos", "９"), ("--inicio-segundos", "9" * 100),
+            ("--inicio-segundos", "30", "extra"), ("--outra-opcao", "1"),
+        ]:
+            with self.subTest(args=args):
+                result = self.exportar(report, *args)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b"--inicio-segundos", result.stderr)
