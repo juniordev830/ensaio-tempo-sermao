@@ -108,6 +108,8 @@ def main():
                         help="Separar fala e pausas por bloco e no total do JSON")
     parser.add_argument("--linha-do-tempo", action="store_true",
                         help="Mostrar início, fim e excesso acumulado por bloco no JSON")
+    parser.add_argument("--falhar-se-exceder", action="store_true",
+                        help="Retornar código 1 quando o ensaio exceder o limite, sem suprimir o relatório")
     args = parser.parse_args()
     if args.csv and args.detalhar_tempos:
         parser.error("--detalhar-tempos só está disponível em JSON; não combine com --csv.")
@@ -139,8 +141,9 @@ def main():
         escrever_csv(result, sys.stdout)
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    return 1 if args.falhar_se_exceder and result["excesso_segundos"] > 0 else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
 
