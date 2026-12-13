@@ -72,6 +72,15 @@ O exportador usa Perl 5 com o módulo padrão JSON::PP.
 python app.py exemplo.json | perl capitulos.pl > ensaio.vtt
 ```
 
+Se a gravação tiver uma abertura de 30 segundos antes do primeiro bloco, use:
+
+```sh
+python app.py exemplo.json | perl capitulos.pl --inicio-segundos 30 > ensaio.vtt
+```
+
+O valor deve ser um inteiro de 0 a 86400. Ele desloca todas as marcas sem
+alterar a duração dos blocos. Sem a opção, os capítulos começam em zero.
+
 Use o arquivo como faixa de capítulos em um player compatível. Os tempos seguem
 a estimativa do roteiro e podem diferir da gravação real.
 

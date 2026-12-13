@@ -13,12 +13,20 @@ sub timestamp {
         int($seconds / 60) % 60, $seconds % 60;
 }
 
+sub start_offset {
+    return 0 unless @_;
+    my ($option, $value) = @_;
+    die "Uso: perl capitulos.pl [--inicio-segundos N]; informe um inteiro de 0 a 86400.\n"
+        unless @_ == 2 && $option eq '--inicio-segundos'
+            && $value =~ /\A0*([0-9]{1,5})\z/ && $1 <= 86400;
+    return 0 + $1;
+}
+
 sub chapters {
-    my ($report) = @_;
+    my ($report, $offset) = @_;
     die "O relatório precisa conter uma lista de blocos.\n"
         unless ref($report) eq 'HASH' && ref($report->{blocos}) eq 'ARRAY';
 
-    my $offset = 0;
     my @cues;
     for my $block (@{$report->{blocos}}) {
         die "Bloco sem nome ou duração válida.\n"
@@ -40,9 +48,10 @@ sub chapters {
 }
 
 my $ok = eval {
+    my $offset = start_offset(@ARGV);
     local $/;
     my $input = <STDIN>;
-    print chapters(decode_json($input // ''));
+    print chapters(decode_json($input // ''), $offset);
     1;
 };
 unless ($ok) {
