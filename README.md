@@ -49,6 +49,15 @@ houver palavras para falar, o valor é `null`. Os totais e as pausas continuam
 sendo exibidos normalmente. Use o cálculo para decidir se é melhor cortar texto ou reduzir pausas:
 ele é uma estimativa matemática, não uma recomendação de velocidade de fala.
 
+## Verificar o limite em scripts
+
+Use `python app.py exemplo.json --falhar-se-exceder` para sinalizar o excesso
+pelo código de saída: **0** quando o ensaio cabe (inclusive no limite exato),
+**1** quando excede e **2** quando a entrada ou os argumentos são inválidos.
+O relatório completo continua na saída quando os dados são válidos, mesmo
+com código 1. A opção funciona com JSON e CSV; sem ela, um ensaio válido
+continua retornando 0, independentemente da duração.
+
 ## Fontes e exemplos
 
 Os exemplos incluem referências bíblicas, perguntas e anotações de demonstração. Consulte o texto e o contexto em uma [tradução publicada pela Sociedade Bíblica do Brasil](https://www.sbb.org.br/traducoes-da-biblia). Para aprofundar, o catálogo da [Nova Bíblia de Estudo Almeida](https://www.sbb.org.br/nova-almeida/biblias-de-estudo/biblia-de-estudo-almeida) e o do [Comentário Bíblico Pentecostal do Novo Testamento, CPAD](https://www.cpad.com.br/comentario-biblico-pentecostal-novo-testamento-/p) ajudam a identificar edições. Registre as páginas verificadas na sua própria consulta.
