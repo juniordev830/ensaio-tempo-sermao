@@ -71,3 +71,30 @@ class InputValidationTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
         self.assertNotIn("Traceback", result.stderr)
+
+    @unittest.skipUnless(hasattr(sys, "set_int_max_str_digits"), "Python sem limite de conversão decimal")
+    def test_output_conversion_error_has_no_partial_report(self):
+        # Each pause fits the decimal input limit, but their sum needs an extra digit.
+        pausa = "9" * 640
+        entrada = ('{"palavras_por_minuto": 60, "limite_minutos": 1, "blocos": ['
+                   '{"nome":"Primeira pausa","texto":"","pausa_segundos":' + pausa + '},'
+                   '{"nome":"Segunda pausa","texto":"","pausa_segundos":' + pausa + '}]}')
+        for opcoes in ([], ["--linha-do-tempo"], ["--detalhar-tempos"]):
+            with self.subTest(opcoes=opcoes):
+                result = subprocess.run(
+                    [sys.executable, "-X", "int_max_str_digits=640", str(ROOT / "app.py"), "-", *opcoes],
+                    input=entrada.encode("utf-8"), capture_output=True, check=False,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertNotIn(b"Traceback", result.stderr)
+
+        # Adding the single second of speech produces an unserializable CSV row.
+        csv = subprocess.run(
+            [sys.executable, "-X", "int_max_str_digits=640", str(ROOT / "app.py"), "-", "--csv"],
+            input=entrada.replace('"texto":""', '"texto":"palavra"').encode("utf-8"),
+            capture_output=True, check=False,
+        )
+        self.assertEqual(csv.returncode, 2)
+        self.assertEqual(csv.stdout, b"")
+        self.assertNotIn(b"Traceback", csv.stderr)
