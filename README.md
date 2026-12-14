@@ -49,6 +49,13 @@ houver palavras para falar, o valor é `null`. Os totais e as pausas continuam
 sendo exibidos normalmente. Use o cálculo para decidir se é melhor cortar texto ou reduzir pausas:
 ele é uma estimativa matemática, não uma recomendação de velocidade de fala.
 
+## Simular outro ritmo de fala
+
+Use `python app.py exemplo.json --simular-ritmo 120` para comparar outra
+velocidade de fala sem editar o roteiro. A opção muda só a estimativa de fala;
+pausas e limite permanecem iguais. Funciona com JSON e CSV, inclusive com
+`--falhar-se-exceder`. Sem a opção, vale o ritmo do arquivo.
+
 ## Verificar o limite em scripts
 
 Use `python app.py exemplo.json --falhar-se-exceder` para sinalizar o excesso

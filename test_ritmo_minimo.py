@@ -59,3 +59,28 @@ class RitmoMinimoTest(unittest.TestCase):
         resultado = self.executar(1, "--ritmo-minimo", "--csv")
         self.assertEqual(resultado.returncode, 2)
         self.assertEqual(resultado.stdout, b"")
+
+    def test_simula_outro_ritmo_sem_mudar_pausas_ou_limite(self):
+        original = self.executar(2, "--detalhar-tempos")
+        self.assertEqual(original.returncode, 0, original.stderr)
+        report = json.loads(original.stdout)
+        self.assertEqual(report["duracao_total_segundos"], 86)
+
+        simulated = self.executar(2, "--simular-ritmo", "75", "--detalhar-tempos",
+                                  "--ritmo-minimo", "--falhar-se-exceder")
+        self.assertEqual(simulated.returncode, 0, simulated.stderr)
+        report = json.loads(simulated.stdout)
+        self.assertEqual(report["total_fala_segundos"], 56)
+        self.assertEqual(report["total_pausas_segundos"], 2)
+        self.assertEqual(report["folga_segundos"], 2)
+        self.assertEqual(report["ritmo_minimo_palavras_por_minuto"], 73)
+
+        overruns = self.executar(2, "--simular-ritmo", "60", "--csv", "--falhar-se-exceder")
+        self.assertEqual(overruns.returncode, 1, overruns.stderr)
+        self.assertIn(b'"37"', overruns.stdout)
+
+    def test_simulacao_recusa_ritmo_invalido_sem_saida(self):
+        for invalid in ("0", "-1", "60.5"):
+            result = self.executar(0, "--simular-ritmo", invalid)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")

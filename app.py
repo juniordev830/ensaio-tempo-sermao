@@ -47,12 +47,15 @@ def ritmo_minimo(contagens, segundos_disponiveis):
     return menor
 
 
-def run(data, *, incluir_ritmo_minimo=False, detalhar_tempos=False, linha_do_tempo=False):
+def run(data, *, incluir_ritmo_minimo=False, detalhar_tempos=False, linha_do_tempo=False,
+        simular_ritmo=None):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["blocos"], list) or any(not isinstance(item, dict) for item in data["blocos"]):
         raise ValueError("O campo blocos deve ser uma lista de objetos.")
     ritmo = inteiro(data["palavras_por_minuto"], 1)
+    if simular_ritmo is not None:
+        ritmo = inteiro(simular_ritmo, 1)
     limite = inteiro(data["limite_minutos"], 1) * 60
     agenda = []
     total_pausas = 0
@@ -111,7 +114,11 @@ def main():
                         help="Mostrar início, fim e excesso acumulado por bloco no JSON")
     parser.add_argument("--falhar-se-exceder", action="store_true",
                         help="Retornar código 1 quando o ensaio exceder o limite, sem suprimir o relatório")
+    parser.add_argument("--simular-ritmo", type=int, metavar="PALAVRAS_POR_MINUTO",
+                        help="Experimentar outro ritmo sem alterar o arquivo ou as pausas")
     args = parser.parse_args()
+    if args.simular_ritmo is not None and args.simular_ritmo < 1:
+        parser.error("--simular-ritmo exige um inteiro maior que zero.")
     if args.csv and args.detalhar_tempos:
         parser.error("--detalhar-tempos só está disponível em JSON; não combine com --csv.")
     if args.csv and args.linha_do_tempo:
@@ -131,7 +138,8 @@ def main():
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
         result = run(data, incluir_ritmo_minimo=args.ritmo_minimo,
-                     detalhar_tempos=args.detalhar_tempos, linha_do_tempo=args.linha_do_tempo)
+                     detalhar_tempos=args.detalhar_tempos, linha_do_tempo=args.linha_do_tempo,
+                     simular_ritmo=args.simular_ritmo)
         # Render the whole result before exposing any output, including the CSV header.
         if args.csv:
             buffer = StringIO(newline="")
