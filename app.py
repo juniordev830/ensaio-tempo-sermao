@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import nullcontext
+from io import StringIO
 import sys
 from relatorio_csv import escrever_csv
 import json
@@ -131,16 +132,20 @@ def main():
             raise ValueError("A entrada deve ser um objeto JSON.")
         result = run(data, incluir_ritmo_minimo=args.ritmo_minimo,
                      detalhar_tempos=args.detalhar_tempos, linha_do_tempo=args.linha_do_tempo)
+        # Render the whole result before exposing any output, including the CSV header.
+        if args.csv:
+            buffer = StringIO(newline="")
+            escrever_csv(result, buffer)
+            saida = buffer.getvalue()
+        else:
+            saida = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    if args.csv:
-        escrever_csv(result, sys.stdout)
-    else:
-        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    sys.stdout.write(saida)
     return 1 if args.falhar_se_exceder and result["excesso_segundos"] > 0 else 0
 
 
