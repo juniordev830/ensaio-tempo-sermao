@@ -112,3 +112,8 @@ cat exemplo.json | python app.py -
 Como validar o orçamento de tempo quando há duração estimada e duração fixa? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+Use `--simular-limite-segundos 1170` para conferir se o ensaio cabe em
+19 minutos e 30 segundos sem editar o arquivo. Fala e pausas não mudam;
+o limite simulado vale para folga, excesso, linha do tempo e ritmo mínimo.
+Pode ser combinado com `--simular-ritmo` e `--falhar-se-exceder`.
