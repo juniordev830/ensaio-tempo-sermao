@@ -108,6 +108,8 @@ def main():
     formatos = parser.add_mutually_exclusive_group()
     formatos.add_argument("--ritmo-minimo", action="store_true", help="Calcular o ritmo mínimo para caber no limite")
     formatos.add_argument("--csv", action="store_true", help="Exportar os tempos de cada bloco do ensaio em CSV")
+    parser.add_argument("--resumo", action="store_true",
+                        help="Mostrar apenas os totais no JSON, sem a lista de blocos")
     parser.add_argument("--detalhar-tempos", action="store_true",
                         help="Separar fala e pausas por bloco e no total do JSON")
     parser.add_argument("--linha-do-tempo", action="store_true",
@@ -119,6 +121,8 @@ def main():
     args = parser.parse_args()
     if args.simular_ritmo is not None and args.simular_ritmo < 1:
         parser.error("--simular-ritmo exige um inteiro maior que zero.")
+    if args.resumo and (args.csv or args.linha_do_tempo):
+        parser.error("Para mostrar só os totais, não combine --resumo com --csv ou --linha-do-tempo.")
     if args.csv and args.detalhar_tempos:
         parser.error("--detalhar-tempos só está disponível em JSON; não combine com --csv.")
     if args.csv and args.linha_do_tempo:
@@ -146,7 +150,8 @@ def main():
             escrever_csv(result, buffer)
             saida = buffer.getvalue()
         else:
-            saida = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+            publico = {key: value for key, value in result.items() if key != "blocos"} if args.resumo else result
+            saida = json.dumps(publico, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
