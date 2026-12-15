@@ -6,12 +6,18 @@ Estime a duração de cada bloco e descubra quanto precisa ajustar para caber no
 
 ## Rodar
 
-Python 3.10 ou mais recente. Cada execução lê um JSON local e imprime outro JSON no terminal.
+Use Python 3.10 ou mais recente e execute na raiz do clone. O cálculo principal
+não requer pacotes externos; Perl 5 é necessário apenas para a exportação
+WebVTT e para os testes dessa exportação.
 
 ```bash
-python app.py exemplo.json
-python -m unittest -v
+python app.py exemplo.json --resumo
+python -m unittest discover -v
 ```
+
+O primeiro comando usa dados fictícios: o ensaio dura **34 segundos**,
+com **26 segundos de folga** e **zero de excesso**. O comando não altera
+o arquivo. Para ver os blocos, rode o mesmo comando sem `--resumo`.
 
 ## Uso
 
@@ -61,6 +67,18 @@ Use `python app.py exemplo.json --simular-ritmo 120` para comparar outra
 velocidade de fala sem editar o roteiro. A opção muda só a estimativa de fala;
 pausas e limite permanecem iguais. Funciona com JSON e CSV, inclusive com
 `--falhar-se-exceder`. Sem a opção, vale o ritmo do arquivo.
+
+## Simular um limite de tempo
+
+Para testar se o roteiro fictício cabe em 30 segundos, sem editá-lo:
+
+```bash
+python app.py exemplo.json --simular-limite-segundos 30 --resumo --falhar-se-exceder
+```
+
+A duração continua em 34 segundos, mas o relatório mostra excesso de 4 segundos
+e o comando retorna 1. O limite simulado vale também para a linha do tempo
+e o ritmo mínimo. Pode ser combinado com `--simular-ritmo`.
 
 ## Verificar o limite em scripts
 
@@ -112,8 +130,3 @@ cat exemplo.json | python app.py -
 Como validar o orçamento de tempo quando há duração estimada e duração fixa? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
-
-Use `--simular-limite-segundos 1170` para conferir se o ensaio cabe em
-19 minutos e 30 segundos sem editar o arquivo. Fala e pausas não mudam;
-o limite simulado vale para folga, excesso, linha do tempo e ritmo mínimo.
-Pode ser combinado com `--simular-ritmo` e `--falhar-se-exceder`.
