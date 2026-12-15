@@ -64,3 +64,25 @@ class FalharSeExcederTest(unittest.TestCase):
         self.assertEqual(invalido.returncode, 2)
         self.assertEqual(invalido.stdout, "")
         self.assertIn("número inteiro", invalido.stderr)
+
+    def test_simula_limite_em_segundos_sem_mudar_duracao(self):
+        resultado = self.executar(61, "--simular-limite-segundos", "61",
+                                  "--falhar-se-exceder", "--linha-do-tempo")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        report = json.loads(resultado.stdout)
+        self.assertEqual(report["duracao_total_segundos"], 61)
+        self.assertEqual(report["excesso_segundos"], 0)
+        self.assertEqual(report["blocos"][0]["excesso_acumulado_segundos"], 0)
+        exceeded = self.executar(61, "--simular-limite-segundos", "60",
+                                   "--simular-ritmo", "90", "--falhar-se-exceder", "--csv")
+        self.assertEqual(exceeded.returncode, 1, exceeded.stderr)
+        self.assertTrue(exceeded.stdout)
+        default = self.executar(61, "--falhar-se-exceder")
+        self.assertEqual(default.returncode, 1)
+        self.assertEqual(json.loads(default.stdout)["excesso_segundos"], 1)
+
+    def test_limite_simulado_zero_nao_produz_relatorio(self):
+        resultado = self.executar(60, "--simular-limite-segundos", "0")
+        self.assertEqual(resultado.returncode, 2)
+        self.assertEqual(resultado.stdout, "")
+        self.assertIn("exige um inteiro maior que zero", resultado.stderr)
