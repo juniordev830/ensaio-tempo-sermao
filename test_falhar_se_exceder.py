@@ -41,3 +41,26 @@ class FalharSeExcederTest(unittest.TestCase):
         self.assertEqual(invalido.returncode, 2)
         self.assertEqual(invalido.stdout, "")
         self.assertIn("número inteiro", invalido.stderr)
+
+    def test_resumo_publica_so_totais_e_mantem_codigo_de_excesso(self):
+        resultado = self.executar(61, "--resumo", "--falhar-se-exceder", "--detalhar-tempos")
+        self.assertEqual(resultado.returncode, 1, resultado.stderr)
+        self.assertEqual(json.loads(resultado.stdout), {
+            "duracao_total_segundos": 61, "folga_segundos": 0, "excesso_segundos": 1,
+            "total_fala_segundos": 0, "total_pausas_segundos": 61,
+        })
+        resultado = self.executar(60, "--resumo", "--falhar-se-exceder")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertNotIn("blocos", json.loads(resultado.stdout))
+
+    def test_resumo_rejeita_formatos_incompativeis_e_valida_todos_os_blocos(self):
+        for opcoes in (("--csv",), ("--linha-do-tempo",)):
+            with self.subTest(opcoes=opcoes):
+                resultado = self.executar(60, "--resumo", *opcoes)
+                self.assertEqual(resultado.returncode, 2)
+                self.assertEqual(resultado.stdout, "")
+                self.assertIn("não combine", resultado.stderr)
+        invalido = self.executar(-1, "--resumo")
+        self.assertEqual(invalido.returncode, 2)
+        self.assertEqual(invalido.stdout, "")
+        self.assertIn("número inteiro", invalido.stderr)

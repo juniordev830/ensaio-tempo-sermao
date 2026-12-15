@@ -31,6 +31,12 @@ O detalhamento é exclusivo do JSON e não pode ser combinado com `--csv`.
 
 ## Marcas de tempo para o ensaio
 
+Para compartilhar só duração total, folga e excesso, use
+`python app.py exemplo.json --resumo`. O JSON não inclui os nomes nem a lista
+de blocos. Se quiser separar os totais de fala e pausa, acrescente
+`--detalhar-tempos`. O resumo conserva o código de saída de
+`--falhar-se-exceder` e não combina com `--csv` nem `--linha-do-tempo`.
+
 Use `python app.py exemplo.json --linha-do-tempo` para saber quando começar e
 terminar cada bloco no cronômetro. Os campos `inicio_segundos` e
 `fim_segundos` contam desde o começo do ensaio e incluem as pausas.
