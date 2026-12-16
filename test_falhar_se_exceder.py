@@ -86,3 +86,21 @@ class FalharSeExcederTest(unittest.TestCase):
         self.assertEqual(resultado.returncode, 2)
         self.assertEqual(resultado.stdout, "")
         self.assertIn("exige um inteiro maior que zero", resultado.stderr)
+
+    def test_resumo_pode_incluir_parametros_efetivos_sem_expor_blocos(self):
+        original = self.executar(61, "--resumo")
+        resultado = self.executar(61, "--resumo", "--mostrar-parametros",
+                                  "--simular-ritmo", "90", "--simular-limite-segundos", "60",
+                                  "--falhar-se-exceder")
+        self.assertEqual(resultado.returncode, 1, resultado.stderr)
+        dados = json.loads(resultado.stdout)
+        self.assertEqual(dados.pop("parametros"), {
+            "palavras_por_minuto": 90, "limite_segundos": 60,
+        })
+        self.assertEqual(dados, json.loads(original.stdout))
+
+    def test_csv_rejeita_parametros_antes_de_ler_a_entrada(self):
+        resultado = self.executar(61, "--csv", "--mostrar-parametros")
+        self.assertEqual(resultado.returncode, 2)
+        self.assertEqual(resultado.stdout, "")
+        self.assertIn("só está disponível em JSON", resultado.stderr)

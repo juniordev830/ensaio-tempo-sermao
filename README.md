@@ -26,6 +26,12 @@ Use os textos reais do ensaio, sua velocidade em palavras por minuto e as pausas
 Para um bloco só de pausa, informe um nome, `"texto": ""` e um valor positivo
 em `pausa_segundos`. O bloco conta zero palavras, mas consome o tempo indicado.
 
+Para guardar um resumo reutilizável ao comparar cenários, use
+`python app.py exemplo.json --resumo --mostrar-parametros --simular-ritmo 90`.
+O objeto JSON `parametros` registra o ritmo e o limite efetivamente usados,
+sem divulgar nomes ou textos dos blocos. A opção não altera o arquivo de
+entrada, não muda o formato padrão e não combina com `--csv`.
+
 ## Separar fala e pausas
 
 Use `python app.py exemplo.json --detalhar-tempos` para ver quanto de cada
