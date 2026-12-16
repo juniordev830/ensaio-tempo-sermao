@@ -54,6 +54,26 @@ terminar cada bloco no cronômetro. Os campos `inicio_segundos` e
 `fim_segundos` contam desde o começo do ensaio e incluem as pausas.
 O `excesso_acumulado_segundos` indica quanto o tempo previsto já excede
 o limite ao terminar aquele bloco; vale zero até atingir o limite.
+
+Para reservar um marcador no roteiro sem avançar o cronômetro, use um texto
+sem palavras e omita a pausa. Este exemplo fictício chega a 60 segundos,
+insere um marcador e então ultrapassa o limite em 4 segundos:
+
+```bash
+python app.py - --linha-do-tempo <<'JSON'
+{"palavras_por_minuto":120,"limite_minutos":1,"blocos":[
+  {"nome":"Abertura","texto":"um dois três","pausa_segundos":4},
+  {"nome":"Pausa","texto":"","pausa_segundos":54},
+  {"nome":"Marcador","texto":"…"},
+  {"nome":"Conclusão","texto":"quatro","pausa_segundos":3}
+]}
+JSON
+```
+
+O marcador tem início e fim em 60 segundos e não tem excesso acumulado.
+A conclusão vai de 60 a 64 segundos. Para que um bloco sem fala consuma
+tempo, indique uma pausa positiva.
+
 A opção combina com `--detalhar-tempos` e `--ritmo-minimo`, mas não com
 `--csv`. Sem ela, a saída não muda.
 
