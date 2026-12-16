@@ -47,6 +47,19 @@ def ritmo_minimo(contagens, segundos_disponiveis):
     return menor
 
 
+def validar_campos(data):
+    desconhecidos = data.keys() - {"palavras_por_minuto", "limite_minutos", "blocos"}
+    if desconhecidos:
+        raise ValueError(f"Campo desconhecido no roteiro: {min(desconhecidos)!r}.")
+    blocos = data.get("blocos")
+    if isinstance(blocos, list):
+        for indice, bloco in enumerate(blocos, 1):
+            if isinstance(bloco, dict):
+                desconhecidos = bloco.keys() - {"nome", "texto", "pausa_segundos"}
+                if desconhecidos:
+                    raise ValueError(f"Campo desconhecido no bloco {indice}: {min(desconhecidos)!r}.")
+
+
 def run(data, *, incluir_ritmo_minimo=False, detalhar_tempos=False, linha_do_tempo=False,
         simular_ritmo=None, simular_limite_segundos=None, mostrar_parametros=False):
     if not isinstance(data, dict):
@@ -126,6 +139,8 @@ def main():
                         help="Experimentar outro ritmo sem alterar o arquivo ou as pausas")
     parser.add_argument("--simular-limite-segundos", type=int, metavar="SEGUNDOS",
                         help="Testar um limite em segundos sem editar o ensaio")
+    parser.add_argument("--estrito", action="store_true",
+                        help="Rejeitar campos desconhecidos no roteiro e em seus blocos")
     args = parser.parse_args()
     if args.simular_limite_segundos is not None and args.simular_limite_segundos < 1:
         parser.error("--simular-limite-segundos exige um inteiro maior que zero.")
@@ -153,6 +168,8 @@ def main():
             )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
+        if args.estrito:
+            validar_campos(data)
         result = run(data, incluir_ritmo_minimo=args.ritmo_minimo,
                      detalhar_tempos=args.detalhar_tempos, linha_do_tempo=args.linha_do_tempo,
                      simular_ritmo=args.simular_ritmo,
