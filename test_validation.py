@@ -98,3 +98,29 @@ class InputValidationTest(unittest.TestCase):
         self.assertEqual(csv.returncode, 2)
         self.assertEqual(csv.stdout, b"")
         self.assertNotIn(b"Traceback", csv.stderr)
+
+    def test_strict_cli_rejects_misspelled_fields_and_keeps_default_compatible(self):
+        cmd = [sys.executable, str(ROOT / "app.py"), "-", "--resumo"]
+
+        def cli(data, *flags):
+            return subprocess.run([*cmd, *flags], input=json.dumps(data),
+                                  text=True, capture_output=True, check=False)
+
+        valid = cli(self.data, "--estrito")
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        for key, nested, context in (
+            ("limite_minuto", False, "roteiro"),
+            ("pausa_segundo", True, "bloco 2"),
+        ):
+            with self.subTest(key=key):
+                data = copy.deepcopy(self.data)
+                target = data["blocos"][1] if nested else data
+                target[key] = 30
+                compatible = cli(data)
+                self.assertEqual(compatible.returncode, 0, compatible.stderr)
+                self.assertEqual(compatible.stdout, valid.stdout)
+                strict = cli(data, "--estrito")
+                self.assertEqual(strict.returncode, 2)
+                self.assertEqual(strict.stdout, "")
+                self.assertIn(context, strict.stderr)
+                self.assertIn(key, strict.stderr)

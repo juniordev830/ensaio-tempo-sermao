@@ -32,6 +32,13 @@ O objeto JSON `parametros` registra o ritmo e o limite efetivamente usados,
 sem divulgar nomes ou textos dos blocos. A opção não altera o arquivo de
 entrada, não muda o formato padrão e não combina com `--csv`.
 
+Para conferir se você digitou os campos corretamente, rode
+`python app.py exemplo.json --resumo --estrito`. O exemplo mantém a duração
+de 34 segundos. Uma grafia como `pausa_segundo` em vez de
+`pausa_segundos` gera um erro que indica o número do bloco, código 2 e
+nenhum relatório. Sem `--estrito`, campos extras continuam aceitos,
+por exemplo, anotações usadas por outras ferramentas.
+
 ## Separar fala e pausas
 
 Use `python app.py exemplo.json --detalhar-tempos` para ver quanto de cada
