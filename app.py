@@ -48,7 +48,7 @@ def ritmo_minimo(contagens, segundos_disponiveis):
 
 
 def run(data, *, incluir_ritmo_minimo=False, detalhar_tempos=False, linha_do_tempo=False,
-        simular_ritmo=None, simular_limite_segundos=None):
+        simular_ritmo=None, simular_limite_segundos=None, mostrar_parametros=False):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["blocos"], list) or any(not isinstance(item, dict) for item in data["blocos"]):
@@ -79,6 +79,8 @@ def run(data, *, incluir_ritmo_minimo=False, detalhar_tempos=False, linha_do_tem
         total = fim
     relatorio = {"blocos": agenda, "duracao_total_segundos": total,
                  "folga_segundos": max(0, limite - total), "excesso_segundos": max(0, total - limite)}
+    if mostrar_parametros:
+        relatorio["parametros"] = {"palavras_por_minuto": ritmo, "limite_segundos": limite}
     if detalhar_tempos:
         relatorio.update(total_fala_segundos=total - total_pausas, total_pausas_segundos=total_pausas)
     if incluir_ritmo_minimo:
@@ -112,6 +114,8 @@ def main():
     formatos.add_argument("--csv", action="store_true", help="Exportar os tempos de cada bloco do ensaio em CSV")
     parser.add_argument("--resumo", action="store_true",
                         help="Mostrar apenas os totais no JSON, sem a lista de blocos")
+    parser.add_argument("--mostrar-parametros", action="store_true",
+                        help="Incluir o ritmo e o limite efetivos no JSON")
     parser.add_argument("--detalhar-tempos", action="store_true",
                         help="Separar fala e pausas por bloco e no total do JSON")
     parser.add_argument("--linha-do-tempo", action="store_true",
@@ -129,6 +133,8 @@ def main():
         parser.error("--simular-ritmo exige um inteiro maior que zero.")
     if args.resumo and (args.csv or args.linha_do_tempo):
         parser.error("Para mostrar só os totais, não combine --resumo com --csv ou --linha-do-tempo.")
+    if args.csv and args.mostrar_parametros:
+        parser.error("--mostrar-parametros só está disponível em JSON; não combine com --csv.")
     if args.csv and args.detalhar_tempos:
         parser.error("--detalhar-tempos só está disponível em JSON; não combine com --csv.")
     if args.csv and args.linha_do_tempo:
@@ -150,7 +156,8 @@ def main():
         result = run(data, incluir_ritmo_minimo=args.ritmo_minimo,
                      detalhar_tempos=args.detalhar_tempos, linha_do_tempo=args.linha_do_tempo,
                      simular_ritmo=args.simular_ritmo,
-                     simular_limite_segundos=args.simular_limite_segundos)
+                     simular_limite_segundos=args.simular_limite_segundos,
+                     mostrar_parametros=args.mostrar_parametros)
         # Render the whole result before exposing any output, including the CSV header.
         if args.csv:
             buffer = StringIO(newline="")
