@@ -49,9 +49,17 @@ sub chapters {
 
 my $ok = eval {
     my $offset = start_offset(@ARGV);
-    local $/;
-    my $input = <STDIN>;
-    print chapters(decode_json($input // ''), $offset);
+    my $input = '';
+    while (1) {
+        my $chunk;
+        my $read = read(STDIN, $chunk, 8192);
+        die "Não foi possível ler a entrada padrão.\\n" unless defined $read;
+        last if $read == 0;
+        $input .= $chunk;
+        die "Entrada excede o limite de 1.000.000 bytes.\\n"
+            if length($input) > 1_000_000;
+    }
+    print chapters(decode_json($input), $offset);
     1;
 };
 unless ($ok) {
