@@ -73,3 +73,22 @@ class CapitulosTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, b"")
                 self.assertIn(b"--inicio-segundos", result.stderr)
+
+    def test_limita_entrada_stdin_sem_cortar_json_valido(self):
+        limit = 1_000_000
+        document = b'{"blocos":[{"nome":"A","segundos":1}]}'
+        valid = document + b" " * (limit - len(document))
+        accepted = subprocess.run(
+            ["perl", ROOT / "capitulos.pl"], input=valid,
+            capture_output=True, timeout=10,
+        )
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        self.assertIn(b"00:00:00.000 --> 00:00:01.000", accepted.stdout)
+
+        oversized = subprocess.run(
+            ["perl", ROOT / "capitulos.pl"], input=valid + b" ",
+            capture_output=True, timeout=10,
+        )
+        self.assertEqual(oversized.returncode, 2)
+        self.assertEqual(oversized.stdout, b"")
+        self.assertIn(b"limite", oversized.stderr.lower())
