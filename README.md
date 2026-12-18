@@ -4,6 +4,34 @@
 
 Estime a duração de cada bloco e descubra quanto precisa ajustar para caber no horário.
 
+## Mapa de arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+A CLI calcula tempos de fala e pausas a partir do roteiro. O CSV sai diretamente da CLI; a criação de capítulos WebVTT é um passo separado que recebe o relatório JSON.
+
+```mermaid
+flowchart TD
+  subgraph APP["Componentes do projeto"]
+    IN("Roteiro de exemplo<br/>exemplo.json")
+    CLI("Entrada e validação<br/>app.py · main")
+    CORE("Estimativas e linha do tempo<br/>app.py · run")
+    OUT("Relatório JSON<br/>app.py · saída padrão")
+    CSV("Exportação por bloco<br/>relatorio_csv.py")
+    VTT("Capítulos WebVTT<br/>capitulos.pl")
+    IN -->|"fornece blocos e pausas"| CLI
+    CLI -->|"aplica opções e calcula duração"| CORE
+    CORE -->|"fornece o resultado padrão"| OUT
+    CORE -->|"fornece linhas para exportar"| CSV
+    OUT -->|"passa o relatório pelo terminal"| VTT
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440;
+  class IN,CLI,CORE,OUT,CSV,VTT card;
+  style APP fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+```
+
+Código e exemplos: [`exemplo.json`](exemplo.json) · [`app.py`](app.py) · [`relatorio_csv.py`](relatorio_csv.py) · [`capitulos.pl`](capitulos.pl).
+
 ## Rodar
 
 Use Python 3.10 ou mais recente e execute na raiz do clone. O cálculo principal
