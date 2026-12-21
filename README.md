@@ -32,6 +32,16 @@ flowchart TD
 
 Código e exemplos: [`exemplo.json`](exemplo.json) · [`app.py`](app.py) · [`relatorio_csv.py`](relatorio_csv.py) · [`capitulos.pl`](capitulos.pl).
 
+
+### Conferir um roteiro sem emitir relatório
+
+Execute `python app.py exemplo.json --validar`. Se os dados estiverem
+válidos, o comando termina com código 0 sem imprimir o roteiro, os blocos
+ou a duração. Dados inválidos retornam código 2 e um diagnóstico. O comando
+aceita `-` para ler de stdin e pode ser combinado com `--estrito` para
+recusar campos desconhecidos. Ultrapassar o tempo não torna os dados
+inválidos: para conferir a duração, use `--falhar-se-exceder` em outra execução.
+
 ## Rodar
 
 Use Python 3.10 ou mais recente e execute na raiz do clone. O cálculo principal
