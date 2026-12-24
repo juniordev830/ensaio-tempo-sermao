@@ -42,8 +42,12 @@ sub chapters {
             if length($duration) > 10
                 || (length($duration) == 10 && $duration gt '2147483647')
                 || $duration > MAX_TIMESTAMP_SECONDS - $offset;
-        next if $duration == 0;
         my $title = $block->{nome};
+        # Espaços, tabs e CR/LF são normalizados; outros controles
+        # não pertencem a um título de capítulo interoperável.
+        die "Título contém caractere de controle inválido.\n"
+            if $title =~ /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/;
+        next if $duration == 0;
         $title =~ s/\s+/ /g;
         $title =~ s/&/&amp;/g;
         $title =~ s/</&lt;/g;
@@ -67,7 +71,9 @@ my $ok = eval {
         die "Entrada excede o limite de 1.000.000 bytes.\n"
             if length($input) > 1_000_000;
     }
-    print chapters(decode_json($input), $offset);
+    my $report = eval { decode_json($input) };
+    die "JSON inválido.\n" if $@;
+    print chapters($report, $offset);
     1;
 };
 unless ($ok) {

@@ -4,6 +4,8 @@ import argparse
 from contextlib import nullcontext
 from io import StringIO
 import sys
+import os
+import stat
 from relatorio_csv import escrever_csv
 import json
 import re
@@ -50,14 +52,14 @@ def ritmo_minimo(contagens, segundos_disponiveis):
 def validar_campos(data):
     desconhecidos = data.keys() - {"palavras_por_minuto", "limite_minutos", "blocos"}
     if desconhecidos:
-        raise ValueError(f"Campo desconhecido no roteiro: {min(desconhecidos)!r}.")
+        raise ValueError("Campo desconhecido no roteiro.")
     blocos = data.get("blocos")
     if isinstance(blocos, list):
         for indice, bloco in enumerate(blocos, 1):
             if isinstance(bloco, dict):
                 desconhecidos = bloco.keys() - {"nome", "texto", "pausa_segundos"}
                 if desconhecidos:
-                    raise ValueError(f"Campo desconhecido no bloco {indice}: {min(desconhecidos)!r}.")
+                    raise ValueError(f"Campo desconhecido no bloco {indice}.")
 
 
 def run(data, *, incluir_ritmo_minimo=False, detalhar_tempos=False, linha_do_tempo=False,
@@ -107,7 +109,7 @@ def objeto_sem_campos_repetidos(pares):
     objeto = {}
     for chave, valor in pares:
         if chave in objeto:
-            raise ValueError(f"Campo JSON repetido: {chave!r}.")
+            raise ValueError("Campo JSON repetido.")
         objeto[chave] = valor
     return objeto
 
@@ -116,11 +118,28 @@ def rejeitar_constante_json(constante):
     raise ValueError(f"Constante numérica inválida em JSON: {constante}.")
 
 
+VERSION = "0.1.0"
 MAX_JSON_BYTES = 1_000_000
+
+
+def abrir_arquivo_regular(caminho):
+    # Evita abrir dispositivos ou bloquear numa FIFO mesmo se o caminho
+    # mudar entre stat e open. Symlinks para arquivos regulares são aceitos.
+    if not stat.S_ISREG(Path(caminho).stat().st_mode):
+        raise ValueError("A entrada deve ser um arquivo regular ou stdin.")
+    fd = os.open(caminho, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("A entrada deve ser um arquivo regular ou stdin.")
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
     formatos = parser.add_mutually_exclusive_group()
     formatos.add_argument("--ritmo-minimo", action="store_true", help="Calcular o ritmo mínimo para caber no limite")
@@ -163,7 +182,7 @@ def main():
         parser.error("--linha-do-tempo só está disponível em JSON; não combine com --csv.")
 
     try:
-        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else Path(args.entrada).open("rb")
+        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else abrir_arquivo_regular(args.entrada)
         with entrada as source:
             raw = source.read(MAX_JSON_BYTES + 1)
         if len(raw) > MAX_JSON_BYTES:
@@ -194,7 +213,9 @@ def main():
             saida = json.dumps(publico, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
-    except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
+    except OSError:
+        parser.exit(2, "Não foi possível ler a entrada.\n")
+    except (KeyError, TypeError, ValueError, UnicodeError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")

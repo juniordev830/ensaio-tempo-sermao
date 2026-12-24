@@ -109,3 +109,19 @@ class CapitulosTest(unittest.TestCase):
         result = self.exportar({"blocos": [{"nome": "A", "segundos": 2147483647}]})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(b"596523:14:07.000", result.stdout)
+
+    def test_rejeita_controles_proibidos_sem_saida_parcial(self):
+        for titulo in ("A\x00B", "A\x1bB", "A\x7fB", "A\x85B"):
+            with self.subTest(titulo=titulo):
+                r = self.exportar({"blocos": [
+                    {"nome": "válido", "segundos": 1},
+                    {"nome": titulo, "segundos": 1},
+                ]})
+                self.assertEqual((r.returncode, r.stdout), (2, b""))
+
+    def test_rejeita_unicode_invalido_sem_relatorio_parcial(self):
+        for data in (b'{"blocos":[{"nome":"A\\ud800","segundos":1}]}',
+                     b'{"blocos":[{"nome":"A\xff","segundos":1}]}'):
+            r = subprocess.run(["perl", ROOT / "capitulos.pl"], input=data,
+                               capture_output=True, timeout=10)
+            self.assertEqual((r.returncode, r.stdout), (2, b""))
