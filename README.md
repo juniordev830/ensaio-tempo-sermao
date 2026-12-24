@@ -169,6 +169,13 @@ Os exemplos incluem referências bíblicas, perguntas e anotações de demonstra
 Gere uma faixa WebVTT com o início e o fim estimados de cada bloco. As pausas
 entram na duração do bloco correspondente. Blocos de zero segundos são omitidos.
 O exportador usa Perl 5 com o módulo padrão JSON::PP.
+Ele aceita até 1.000.000 bytes de JSON pela entrada padrão; acima desse
+limite retorna código 2, sem emitir capítulos parciais. A soma do
+deslocamento inicial e das durações não pode ultrapassar 2.147.483.647
+segundos, limite inteiro portátil deste conversor; acima dele, a exportação
+também é recusada sem saída parcial. Use um arquivo de saída novo, pois o
+redirecionamento pode sobrescrever arquivos existentes. Os capítulos
+incluem títulos dos blocos; para compartilhar só totais, prefira o resumo.
 
 ```sh
 python app.py exemplo.json | perl capitulos.pl > ensaio.vtt
