@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use utf8;
 use JSON::PP qw(decode_json);
+use constant MAX_TIMESTAMP_SECONDS => 2_147_483_647;
 
 binmode STDIN, ':raw';
 binmode STDOUT, ':encoding(UTF-8)';
@@ -34,13 +35,20 @@ sub chapters {
                 && !ref($block->{nome}) && $block->{nome} =~ /\S/
                 && defined($block->{segundos}) && !ref($block->{segundos})
                 && $block->{segundos} =~ /\A[0-9]+\z/;
-        next if $block->{segundos} == 0;
+        # Check before numeric coercion, keeping calculations in portable signed integers.
+        my $duration = "$block->{segundos}";
+        $duration =~ s/\A0+(?=[0-9])//;
+        die "Duração acumulada excede o limite WebVTT deste conversor.\n"
+            if length($duration) > 10
+                || (length($duration) == 10 && $duration gt '2147483647')
+                || $duration > MAX_TIMESTAMP_SECONDS - $offset;
+        next if $duration == 0;
         my $title = $block->{nome};
         $title =~ s/\s+/ /g;
         $title =~ s/&/&amp;/g;
         $title =~ s/</&lt;/g;
         $title =~ s/>/&gt;/g;
-        my $end = $offset + $block->{segundos};
+        my $end = $offset + $duration;
         push @cues, timestamp($offset) . ' --> ' . timestamp($end) . "\n$title\n";
         $offset = $end;
     }
@@ -53,10 +61,10 @@ my $ok = eval {
     while (1) {
         my $chunk;
         my $read = read(STDIN, $chunk, 8192);
-        die "Não foi possível ler a entrada padrão.\\n" unless defined $read;
+        die "Não foi possível ler a entrada padrão.\n" unless defined $read;
         last if $read == 0;
         $input .= $chunk;
-        die "Entrada excede o limite de 1.000.000 bytes.\\n"
+        die "Entrada excede o limite de 1.000.000 bytes.\n"
             if length($input) > 1_000_000;
     }
     print chapters(decode_json($input), $offset);

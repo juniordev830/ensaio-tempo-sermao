@@ -92,3 +92,20 @@ class CapitulosTest(unittest.TestCase):
         self.assertEqual(oversized.returncode, 2)
         self.assertEqual(oversized.stdout, b"")
         self.assertIn(b"limite", oversized.stderr.lower())
+
+    def test_rejeita_tempo_acumulado_fora_do_limite_sem_saida_parcial(self):
+        casos = [
+            ({"blocos": [{"nome": "A", "segundos": 1}, {"nome": "B", "segundos": 2147483647}]}, ()),
+            ({"blocos": [{"nome": "A", "segundos": 2147483647}]}, ("--inicio-segundos", "1")),
+            ({"blocos": [{"nome": "A", "segundos": "9" * 100}]}, ()),
+        ]
+        for report, args in casos:
+            with self.subTest(args=args, report=report):
+                result = self.exportar(report, *args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, b"")
+
+    def test_aceita_limite_exato_do_tempo_acumulado(self):
+        result = self.exportar({"blocos": [{"nome": "A", "segundos": 2147483647}]})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"596523:14:07.000", result.stdout)

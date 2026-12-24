@@ -124,6 +124,7 @@ def main():
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
     formatos = parser.add_mutually_exclusive_group()
     formatos.add_argument("--ritmo-minimo", action="store_true", help="Calcular o ritmo mínimo para caber no limite")
+    formatos.add_argument("--validar", action="store_true", help="Verificar o roteiro sem emitir relatório")
     formatos.add_argument("--csv", action="store_true", help="Exportar os tempos de cada bloco do ensaio em CSV")
     parser.add_argument("--resumo", action="store_true",
                         help="Mostrar apenas os totais no JSON, sem a lista de blocos")
@@ -142,6 +143,12 @@ def main():
     parser.add_argument("--estrito", action="store_true",
                         help="Rejeitar campos desconhecidos no roteiro e em seus blocos")
     args = parser.parse_args()
+    if args.validar and (
+        args.resumo or args.mostrar_parametros or args.detalhar_tempos or args.linha_do_tempo
+        or args.falhar_se_exceder or args.simular_ritmo is not None
+        or args.simular_limite_segundos is not None
+    ):
+        parser.error("--validar não combina com opções de relatório, simulação ou verificação de duração.")
     if args.simular_limite_segundos is not None and args.simular_limite_segundos < 1:
         parser.error("--simular-limite-segundos exige um inteiro maior que zero.")
     if args.simular_ritmo is not None and args.simular_ritmo < 1:
@@ -175,6 +182,8 @@ def main():
                      simular_ritmo=args.simular_ritmo,
                      simular_limite_segundos=args.simular_limite_segundos,
                      mostrar_parametros=args.mostrar_parametros)
+        if args.validar:
+            return 0
         # Render the whole result before exposing any output, including the CSV header.
         if args.csv:
             buffer = StringIO(newline="")

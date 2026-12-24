@@ -32,6 +32,16 @@ flowchart TD
 
 Código e exemplos: [`exemplo.json`](exemplo.json) · [`app.py`](app.py) · [`relatorio_csv.py`](relatorio_csv.py) · [`capitulos.pl`](capitulos.pl).
 
+
+### Conferir um roteiro sem emitir relatório
+
+Execute `python app.py exemplo.json --validar`. Se os dados estiverem
+válidos, o comando termina com código 0 sem imprimir o roteiro, os blocos
+ou a duração. Dados inválidos retornam código 2 e um diagnóstico. O comando
+aceita `-` para ler de stdin e pode ser combinado com `--estrito` para
+recusar campos desconhecidos. Ultrapassar o tempo não torna os dados
+inválidos: para conferir a duração, use `--falhar-se-exceder` em outra execução.
+
 ## Rodar
 
 Use Python 3.10 ou mais recente e execute na raiz do clone. O cálculo principal
@@ -159,6 +169,13 @@ Os exemplos incluem referências bíblicas, perguntas e anotações de demonstra
 Gere uma faixa WebVTT com o início e o fim estimados de cada bloco. As pausas
 entram na duração do bloco correspondente. Blocos de zero segundos são omitidos.
 O exportador usa Perl 5 com o módulo padrão JSON::PP.
+Ele aceita até 1.000.000 bytes de JSON pela entrada padrão; acima desse
+limite retorna código 2, sem emitir capítulos parciais. A soma do
+deslocamento inicial e das durações não pode ultrapassar 2.147.483.647
+segundos, limite inteiro portátil deste conversor; acima dele, a exportação
+também é recusada sem saída parcial. Use um arquivo de saída novo, pois o
+redirecionamento pode sobrescrever arquivos existentes. Os capítulos
+incluem títulos dos blocos; para compartilhar só totais, prefira o resumo.
 
 ```sh
 python app.py exemplo.json | perl capitulos.pl > ensaio.vtt
