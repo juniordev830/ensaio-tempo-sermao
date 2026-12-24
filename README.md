@@ -44,6 +44,10 @@ inválidos: para conferir a duração, use `--falhar-se-exceder` em outra execu�
 
 ## Rodar
 
+Versão de distribuição 0.1.0: veja [instalação limpa, licença, pacote,
+reprodução dos testes e retorno a uma versão anterior](docs/RELEASE.md).
+O código-fonte usa a licença [MIT](LICENSE).
+
 Use Python 3.10 ou mais recente e execute na raiz do clone. O cálculo principal
 não requer pacotes externos; Perl 5 é necessário apenas para a exportação
 WebVTT e para os testes dessa exportação.
@@ -73,7 +77,7 @@ entrada, não muda o formato padrão e não combina com `--csv`.
 Para conferir se você digitou os campos corretamente, rode
 `python app.py exemplo.json --resumo --estrito`. O exemplo mantém a duração
 de 34 segundos. Uma grafia como `pausa_segundo` em vez de
-`pausa_segundos` gera um erro que indica o número do bloco, código 2 e
+`pausa_segundos` gera um erro que indica o número do bloco sem repetir a chave desconhecida, código 2 e
 nenhum relatório. Sem `--estrito`, campos extras continuam aceitos,
 por exemplo, anotações usadas por outras ferramentas.
 
@@ -173,7 +177,14 @@ Ele aceita até 1.000.000 bytes de JSON pela entrada padrão; acima desse
 limite retorna código 2, sem emitir capítulos parciais. A soma do
 deslocamento inicial e das durações não pode ultrapassar 2.147.483.647
 segundos, limite inteiro portátil deste conversor; acima dele, a exportação
-também é recusada sem saída parcial. Use um arquivo de saída novo, pois o
+também é recusada sem saída parcial. Títulos com caracteres de controle
+inválidos são recusados; tabs e quebras de linha são normalizados.
+O relatório JSON gerado pode superar 1 MB mesmo que o roteiro de origem
+caiba nesse limite. Nesse caso, divida o roteiro em sessões menores,
+exportando cada uma separadamente e aplicando o deslocamento necessário.
+O conversor destina-se ao relatório gerado pela CLI; JSON editado à mão
+não tem a garantia de detecção de chaves duplicadas (JSON::PP).
+Use um arquivo de saída novo, pois o
 redirecionamento pode sobrescrever arquivos existentes. Os capítulos
 incluem títulos dos blocos; para compartilhar só totais, prefira o resumo.
 
@@ -192,6 +203,15 @@ alterar a duração dos blocos. Sem a opção, os capítulos começam em zero.
 
 Use o arquivo como faixa de capítulos em um player compatível. Os tempos seguem
 a estimativa do roteiro e podem diferir da gravação real.
+
+## Privacidade e limites
+
+A entrada é lida localmente (arquivo regular ou stdin, até 1 MB), sem
+alterações nem rede. Diagnósticos de erros de dados não repetem chaves
+desconhecidas nem caminhos de entrada. Use `--resumo` para omitir os
+nomes dos blocos; JSON detalhado, CSV e WebVTT incluem nomes. O tempo é
+uma estimativa, não a duração medida de uma gravação. Os limites da
+distribuição estão em [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Exportação para planilha
 

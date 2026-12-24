@@ -123,4 +123,4 @@ class InputValidationTest(unittest.TestCase):
                 self.assertEqual(strict.returncode, 2)
                 self.assertEqual(strict.stdout, "")
                 self.assertIn(context, strict.stderr)
-                self.assertIn(key, strict.stderr)
+                self.assertNotIn(key, strict.stderr)
